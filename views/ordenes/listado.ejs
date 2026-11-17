@@ -39,7 +39,7 @@
 
 <form method="get" action="/ordenes" class="<%= ui.tarjeta %> space-y-3 p-3 sm:p-4">
   <div class="flex gap-2">
-    <input name="texto" value="<%= f.texto ?? '' %>" placeholder="Patente, cliente, siniestro, código…" aria-label="Buscar" class="<%= ui.input %>">
+    <input name="texto" value="<%= f.texto ?? '' %>" placeholder="<%= admin ? 'Patente, cliente, siniestro, N.º de factura, código…' : 'Patente, cliente, siniestro, código…' %>" aria-label="Buscar" class="<%= ui.input %>">
     <button class="<%= ui.boton.primario %> shrink-0" aria-label="Buscar"><%- icono('Search') %> <span class="hidden sm:inline">Buscar</span></button>
   </div>
 
@@ -96,7 +96,7 @@
   </ul>
 
   <div class="<%= ui.tarjeta %> hidden overflow-x-auto lg:block">
-    <table class="w-full min-w-[860px] text-sm">
+    <table class="w-full min-w-[960px] text-sm">
       <thead class="border-b border-borde bg-grafito-500/5 text-left text-xs tracking-wide text-texto-suave uppercase">
         <tr>
           <th class="px-4 py-3 font-semibold">Orden</th>
@@ -106,6 +106,7 @@
           <th class="px-4 py-3 font-semibold">Cristal</th>
           <th class="px-4 py-3 font-semibold">Estado</th>
           <% if (admin) { %><th class="px-4 py-3 text-right font-semibold">Saldo</th><% } %>
+          <th class="px-4 py-3 text-right font-semibold"><span class="sr-only">Acciones</span></th>
         </tr>
       </thead>
       <tbody class="divide-y divide-borde">
@@ -134,6 +135,7 @@
               <% if (senaTexto(o)) { %><p class="mt-1 text-xs <%= o.senaAbonada ? 'text-texto-suave' : 'text-alerta' %>"><%= senaTexto(o) %></p><% } %>
             </td>
             <% if (admin) { %><td class="px-4 py-3 text-right"><%- saldoHtml(o) %></td><% } %>
+            <td class="px-4 py-3 text-right"><%- enlaceBoton({ href: `/ordenes/${o.id}`, texto: 'Acceder', icono: 'ArrowRight', chico: true }) %></td>
           </tr>
         <% } %>
       </tbody>

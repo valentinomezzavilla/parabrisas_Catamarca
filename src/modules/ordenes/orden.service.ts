@@ -51,12 +51,14 @@ export interface FiltrosOrden {
   tipo?: TipoOrden;
   aseguradoraId?: string;
   texto?: string;
+  /** Que el texto también busque en el N.º de factura. La factura es dato del Admin: solo él puede buscar por ella. */
+  buscarFactura?: boolean;
 }
 
 /** Tope del listado: alcanza para las abiertas; con "todas" se muestran las más recientes. */
 export const LIMITE_LISTADO = 300;
 
-function filtroTexto(texto: string): Prisma.OrdenTrabajoWhereInput {
+function filtroTexto(texto: string, buscarFactura: boolean): Prisma.OrdenTrabajoWhereInput {
   const parecido = { contains: texto, mode: "insensitive" as const };
   const patente = normalizarPatente(texto);
   return {
@@ -67,6 +69,7 @@ function filtroTexto(texto: string): Prisma.OrdenTrabajoWhereInput {
       { vehiculo: parecido },
       { codigoCristal: parecido },
       { observaciones: parecido },
+      ...(buscarFactura ? [{ facturaNumero: parecido }] : []),
       { cliente: { nombre: parecido } },
       { cliente: { telefono: { contains: texto } } },
     ],
@@ -80,7 +83,7 @@ export function listarOrdenes(f: FiltrosOrden = {}) {
       estado,
       tipo: f.tipo,
       aseguradoraId: f.aseguradoraId,
-      ...(f.texto && filtroTexto(f.texto)),
+      ...(f.texto && filtroTexto(f.texto, f.buscarFactura ?? false)),
     },
     include: {
       cliente: { select: { nombre: true, telefono: true } },
