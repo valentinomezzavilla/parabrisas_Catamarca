@@ -58,13 +58,14 @@ const enLista = <T extends string>(valores: readonly T[], v: string | undefined)
 
 rutasOrdenes.get("/", async (req, res) => {
   const pedido = param(req, "estado");
+  const admin = esAdmin(res);
   const f: FiltrosOrden = {
     estado: pedido === "todas" ? "todas" : (enLista(ESTADOS_ORDEN, pedido) ?? "abiertas"),
     tipo: enLista(Object.values(TipoOrden), param(req, "tipo")),
     aseguradoraId: param(req, "aseguradoraId"),
     texto: param(req, "texto")?.trim() || undefined,
+    buscarFactura: admin,
   };
-  const admin = esAdmin(res);
   const [ordenes, conteo, catalogos, cobranzas] = await Promise.all([
     listarOrdenes(f),
     contarPorEstado(),
