@@ -35,6 +35,7 @@ export const GRUPOS: GrupoNav[] = [
       { href: "/servicios", etiqueta: "Servicios", icono: "Wrench", soloAdmin: true },
       { href: "/usuarios", etiqueta: "Usuarios", icono: "UserCog", soloAdmin: true },
       { href: "/administracion", etiqueta: "Administración", icono: "SlidersHorizontal", soloAdmin: true },
+      { href: "/vezza", etiqueta: "Acceder a VEZZA", icono: "Wallet", soloAdmin: true },
     ],
   },
 ];

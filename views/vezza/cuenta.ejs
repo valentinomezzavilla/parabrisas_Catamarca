@@ -1,0 +1,113 @@
+<%
+  const COBRO = { al_dia: ['exito', 'Al día'], por_vencer: ['alerta', 'Por vencer'], vencido: ['peligro', 'Vencido'], sin_fecha: ['neutro', 'Sin fecha de pago'] };
+  const ESTADO = { pausada: ['neutro', 'Pausada'], cancelada: ['neutro', 'Dada de baja'] };
+  const FRECUENCIA = { mensual: 'por mes', anual: 'por año' };
+%>
+<div class="space-y-6">
+  <%- encabezado({
+    seccion: 'Gestión',
+    titulo: 'Acceder a VEZZA',
+    descripcion: cuenta ? 'Tu cuenta con VEZZA · ' + cuenta.cliente.nombre : 'Tu cuenta con VEZZA',
+  }) %>
+
+  <% if (error) { %>
+    <%- aviso('peligro', error) %>
+  <% } else { %>
+    <% if (cuenta.suscripciones.length === 0) { %>
+      <%- vacio('Todavía no tenés un plan de mantenimiento con VEZZA.', 'Wallet') %>
+    <% } else { %>
+      <div class="grid gap-6 md:grid-cols-2">
+        <% for (const s of cuenta.suscripciones) {
+             const [tono, texto] = s.estado === 'activa' ? (COBRO[s.cobro_estado] || COBRO.sin_fecha) : (ESTADO[s.estado] || ESTADO.cancelada);
+             const forma = s.modalidad === 'debito' ? (s.debito_activo ? 'Débito automático' : 'Débito automático (pendiente de autorizar)') : 'Transferencia'; %>
+          <section class="<%= ui.tarjeta %> p-5">
+            <div class="flex items-start justify-between gap-3">
+              <div class="min-w-0">
+                <h2 class="font-display text-xl font-extrabold"><%= s.plan %></h2>
+                <% if (s.descripcion) { %><p class="mt-1 text-sm text-texto-suave"><%= s.descripcion %></p><% } %>
+              </div>
+              <%- insignia(tono, texto) %>
+            </div>
+            <dl class="mt-4 space-y-2 text-sm">
+              <div class="flex justify-between gap-4"><dt class="text-texto-suave">Monto</dt><dd class="font-semibold tabular-nums"><%= formato.monto(s.monto, s.moneda) %> <%= FRECUENCIA[s.frecuencia] || '' %></dd></div>
+              <% if (s.estado === 'activa') { %>
+                <div class="flex justify-between gap-4"><dt class="text-texto-suave">Próximo vencimiento</dt><dd class="text-right <%= s.cobro_estado === 'vencido' ? 'font-semibold text-peligro' : s.cobro_estado === 'por_vencer' ? 'font-semibold text-alerta' : '' %>"><%= s.pago_hasta ? formato.dia(s.pago_hasta) + (s.cobro_dias !== null ? ' · ' + formato.dias(s.cobro_dias) : '') : 'Sin fecha' %></dd></div>
+              <% } %>
+              <% if (s.dia_vencimiento) { %>
+                <div class="flex justify-between gap-4"><dt class="text-texto-suave">Vence</dt><dd>El <%= s.dia_vencimiento %> de cada mes</dd></div>
+              <% } %>
+              <div class="flex justify-between gap-4"><dt class="text-texto-suave">Forma de pago</dt><dd><%= forma %></dd></div>
+              <% if (s.fecha_inicio) { %>
+                <div class="flex justify-between gap-4"><dt class="text-texto-suave">Desde</dt><dd><%= formato.dia(s.fecha_inicio) %></dd></div>
+              <% } %>
+            </dl>
+            <%# El sistema no cobra nada: el pago (Mercado Pago, transferencia o débito) se hace en el portal de VEZZA, y el dueño entra sin escribir otra contraseña. %>
+            <% if (/^https?:\/\//.test(cuenta.portal_url || '') && s.estado === 'activa' && !s.debito_activo) { %>
+              <form method="post" action="/vezza/acceder" target="_blank" rel="noopener" class="mt-4">
+                <button type="submit" class="<%= ui.boton.primario %> w-full">Pagar en el portal de VEZZA <%- icono('ExternalLink', 'size-4') %></button>
+              </form>
+            <% } %>
+          </section>
+        <% } %>
+      </div>
+    <% } %>
+
+    <% if (cuenta.pendientes.length > 0) { %>
+      <section class="<%= ui.tarjeta %> overflow-hidden">
+        <h2 class="px-5 pt-5 pb-3 font-display font-bold">Pendiente de pago</h2>
+        <div class="overflow-x-auto">
+          <table class="w-full min-w-[480px] text-sm">
+            <thead class="border-y border-borde text-left text-xs text-texto-suave uppercase">
+              <tr>
+                <th class="px-5 py-2 font-semibold">Concepto</th>
+                <th class="px-5 py-2 font-semibold">Vence</th>
+                <th class="px-5 py-2 text-right font-semibold">Monto</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-borde">
+              <% for (const p of cuenta.pendientes) { %>
+                <tr>
+                  <td class="px-5 py-2"><%= p.concepto || 'Sin concepto' %></td>
+                  <td class="px-5 py-2 whitespace-nowrap text-texto-suave"><%= formato.dia(p.vencimiento) %></td>
+                  <td class="px-5 py-2 text-right font-semibold tabular-nums"><%= formato.monto(p.monto, p.moneda) %></td>
+                </tr>
+              <% } %>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    <% } %>
+
+    <section class="<%= ui.tarjeta %> overflow-hidden">
+      <h2 class="px-5 pt-5 pb-3 font-display font-bold">Últimos pagos</h2>
+      <% if (cuenta.pagos.length === 0) { %>
+        <p class="px-5 pb-5 text-sm text-texto-suave">Todavía no hay pagos registrados.</p>
+      <% } else { %>
+        <div class="overflow-x-auto">
+          <table class="w-full min-w-[480px] text-sm">
+            <thead class="border-y border-borde text-left text-xs text-texto-suave uppercase">
+              <tr>
+                <th class="px-5 py-2 font-semibold">Fecha</th>
+                <th class="px-5 py-2 font-semibold">Concepto</th>
+                <th class="px-5 py-2 font-semibold">Medio</th>
+                <th class="px-5 py-2 text-right font-semibold">Monto</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-borde">
+              <% for (const p of cuenta.pagos) { %>
+                <tr>
+                  <td class="px-5 py-2 whitespace-nowrap text-texto-suave"><%= formato.dia(p.fecha) %></td>
+                  <td class="px-5 py-2"><%= p.concepto || 'Pago' %></td>
+                  <td class="px-5 py-2"><%= p.metodo || '' %></td>
+                  <td class="px-5 py-2 text-right font-semibold tabular-nums"><%= formato.monto(p.monto, p.moneda) %></td>
+                </tr>
+              <% } %>
+            </tbody>
+          </table>
+        </div>
+      <% } %>
+    </section>
+
+    <p class="text-center text-sm text-texto-suave">¿Dudas con tu cuenta? Escribile a VEZZA.</p>
+  <% } %>
+</div>

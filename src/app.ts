@@ -15,6 +15,7 @@ import { rutasServicios } from "@/rutas/servicios";
 import { rutasStock } from "@/rutas/stock";
 import { rutasTurnos } from "@/rutas/turnos";
 import { rutasUsuarios } from "@/rutas/usuarios";
+import { rutasVezza } from "@/rutas/vezza";
 import { leerAviso } from "@/web/avisos";
 import { crearUrlRecurso } from "@/web/recursos";
 import { encabezadosSeguros, mismoOrigen } from "@/web/seguridad";
@@ -53,7 +54,7 @@ export function crearApp() {
 
   // Todo lo que no es público exige sesión. Va antes de las rutas: una ruta nueva queda protegida por defecto.
   app.use((req, res, next) => (esRutaPublica(req.path) ? next() : verificarSesion(req, res, next)));
-  app.use(["/servicios", "/usuarios", "/administracion"], requerirRol("ADMIN"));
+  app.use(["/servicios", "/usuarios", "/administracion", "/vezza"], requerirRol("ADMIN"));
 
   app.use(rutasAuth);
   app.use(rutasSeo);
@@ -66,6 +67,7 @@ export function crearApp() {
   app.use("/servicios", rutasServicios);
   app.use("/usuarios", rutasUsuarios);
   app.use("/administracion", rutasAdministracion);
+  app.use("/vezza", rutasVezza);
 
   app.use(async (_req: Request, res: Response) => {
     await mostrar(res, "errores/404", { titulo: "No encontrado", layout: res.locals.usuario ? "panel" : "publico" }, 404);

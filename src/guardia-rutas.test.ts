@@ -77,6 +77,8 @@ const SOLO_ADMIN = [
   "/administracion/ordenes",
   "/administracion/ordenes/importar",
   "/administracion/ordenes/listas/aseguradoras/abc/eliminar",
+  "/vezza",
+  "/vezza/acceder",
   "/ordenes/cobranzas",
   "/ordenes/abc/facturacion",
   "/ordenes/abc/cobros",
