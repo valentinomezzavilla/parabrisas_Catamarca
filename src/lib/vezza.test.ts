@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { diasVezza, diaVezza, ErrorVezza, montoVezza, obtenerCuenta, urlDelPortal } from "./vezza";
+import { diasVezza, diaLargoVezza, diaVezza, ErrorVezza, montoVezza, obtenerCuenta, urlDelPortal } from "./vezza";
 
 const LINK = `https://vezza.test/clientes/entrar?t=${"a".repeat(64)}`;
 const respuesta = (status: number, cuerpo: unknown) => new Response(JSON.stringify(cuerpo), { status, headers: { "content-type": "application/json" } });
@@ -90,6 +90,15 @@ describe("formatos", () => {
     expect(diaVezza("2026-12-15")).toBe("15/12/2026");
     expect(diaVezza(null)).toBe("—");
     expect(diaVezza("basura")).toBe("—");
+  });
+
+  it("diaLargoVezza escribe el día como en el comprobante de VEZZA", () => {
+    expect(diaLargoVezza("2026-12-05")).toBe("5 de diciembre de 2026");
+    expect(diaLargoVezza("2026-01-31")).toBe("31 de enero de 2026");
+    expect(diaLargoVezza("2026-03-09 10:00:00")).toBe("9 de marzo de 2026"); // acepta una hora detrás
+    expect(diaLargoVezza("2026-13-05")).toBe(""); // mes que no existe
+    expect(diaLargoVezza(null)).toBe("");
+    expect(diaLargoVezza("basura")).toBe("");
   });
 
   it("días hasta el vencimiento", () => {

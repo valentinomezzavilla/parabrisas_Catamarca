@@ -153,12 +153,38 @@ describe("GET /vezza/comprobantes/:numero", () => {
     expect(html).not.toContain("ANULADO");
   });
 
+  it("lleva el logo de VEZZA, el monto en grande y el aviso de que no es una factura", async () => {
+    const html = await (await pedir("/vezza/comprobantes/0001-00000002")).text();
+    expect(html).toContain('aria-label="VEZZA"'); // el logo, en SVG
+    expect(html).toContain("Pago recibido");
+    expect(html).not.toContain("Pago anulado");
+    expect(html).toContain("3 de diciembre de 2026");
+    expect(html).toContain("Emitido el 03/12/2026");
+    expect(html).toContain("Total pagado");
+    expect(html).toContain("Este comprobante acredita el pago registrado en VEZZA.");
+    expect(html).toContain("No es una factura ni tiene validez fiscal.");
+    expect(html).not.toContain('class="cv-sello"'); // el sello es solo para los anulados
+  });
+
+  it("si faltan datos opcionales, no deja filas vacías", async () => {
+    mocks.detalle.mockResolvedValue({ ...DETALLE, cliente: null, medio: null, periodo: null, emisor: { nombre: "VEZZA", cuit: null, contacto: null } });
+    const html = await (await pedir("/vezza/comprobantes/0001-00000002")).text();
+    expect(html).not.toContain("Período cubierto");
+    expect(html).not.toContain("Medio de pago");
+    expect(html).not.toContain("Cliente</dt>");
+    expect(html).toContain("Concepto");
+    expect(html).toContain("Fecha de pago");
+  });
+
   it("uno anulado sale con la marca ANULADO y su motivo", async () => {
     mocks.detalle.mockResolvedValue({ ...DETALLE, anulado: true, anuladoEn: "2026-12-04 09:00:00", motivoAnulacion: "Se borró el pago" });
     const html = await (await pedir("/vezza/comprobantes/0001-00000002")).text();
     expect(html).toContain("ANULADO");
     expect(html).toContain("04/12/2026");
     expect(html).toContain("Se borró el pago");
+    expect(html).toContain("Pago anulado");
+    expect(html).not.toContain("Pago recibido");
+    expect(html).toContain('class="cv-sello"'); // el sello ANULADO en diagonal
   });
 
   it("un número que no existe da 404", async () => {

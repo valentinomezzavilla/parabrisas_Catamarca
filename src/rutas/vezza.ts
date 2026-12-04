@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { diasVezza, diaVezza, ErrorVezza, montoVezza, obtenerCuenta, urlDelPortal } from "@/lib/vezza";
+import { diasVezza, diaLargoVezza, diaVezza, ErrorVezza, montoVezza, obtenerCuenta, urlDelPortal } from "@/lib/vezza";
 import { listarComprobantes, obtenerComprobante } from "@/modules/vezza/comprobantes.service";
 import { avisar } from "@/web/avisos";
 import { mostrar } from "@/web/vistas";
@@ -8,7 +8,7 @@ import { mostrar } from "@/web/vistas";
 export const rutasVezza = Router();
 
 const TITULO = "Acceder a VEZZA";
-const formato = { monto: montoVezza, dia: diaVezza, dias: diasVezza };
+const formato = { monto: montoVezza, dia: diaVezza, diaLargo: diaLargoVezza, dias: diasVezza };
 
 /** La lista de comprobantes sale de la base: si falla, la cuenta se sigue viendo (el módulo es solo informativo). */
 async function comprobantesONulo() {
