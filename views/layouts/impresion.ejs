@@ -1,0 +1,25 @@
+<%#
+  Página para imprimir (o guardar como PDF): una hoja A4 siempre blanca, sin menú. La barra de arriba no sale en el papel.
+  Recibe `contenido` (la hoja ya armada) y, opcional, `volverA` con la dirección del botón "Volver".
+%>
+<!doctype html>
+<html lang="es-AR">
+<head>
+  <%- include('../parciales/head') %>
+  <style>
+    @page { size: A4; margin: 0; }
+    @media print {
+      html, body { background: #fff !important; }
+      .no-imprimir { display: none !important; }
+      .hoja { margin: 0 !important; box-shadow: none !important; }
+    }
+  </style>
+</head>
+<body class="min-h-dvh bg-fondo antialiased">
+  <div class="no-imprimir mx-auto flex max-w-[210mm] flex-wrap items-center justify-between gap-3 px-4 py-4">
+    <a href="<%= locals.volverA || '/vezza' %>" class="<%= ui.boton.secundario %>"><%- icono('ArrowLeft', 'size-4') %> Volver</a>
+    <button type="button" data-imprimir class="<%= ui.boton.primario %>"><%- icono('Printer', 'size-4') %> Imprimir o guardar como PDF</button>
+  </div>
+  <main class="px-2 pb-10 sm:px-4 print:p-0"><%- contenido %></main>
+</body>
+</html>

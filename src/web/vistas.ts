@@ -21,7 +21,7 @@ import { esActiva, gruposVisibles, inicialDe, nombreDeRol } from "./navegacion";
 import { jsonLdNegocio, urlBase } from "./seo";
 import { ESTADOS_ORDEN, ESTADOS_TURNO, SITUACION_COBRO, ui } from "./ui";
 
-export type Layout = "panel" | "publico" | "auth";
+export type Layout = "panel" | "publico" | "auth" | "impresion";
 
 export interface DatosVista {
   /** Título de la pestaña (se le agrega " · Parabrisas Catamarca"). */

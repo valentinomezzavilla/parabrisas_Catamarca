@@ -559,3 +559,32 @@ model SaludoCumple {
   @@unique([clienteId, anio])
   @@map("saludos_cumple")
 }
+
+// =====================================================================
+//  ACCEDER A VEZZA (copia local de los comprobantes de pago)
+// =====================================================================
+
+/// Comprobante de pago que VEZZA (quien hizo y mantiene el sistema) le emite al negocio, copiado acá tal como llegó.
+/// VEZZA es la fuente: el sistema le pide lo que cambió desde la última vez y lo guarda por número. Solo puede
+/// cambiar a anulado: nunca vuelve a vigente. La lista sale de esta tabla, así que se ve aunque VEZZA no responda.
+model ComprobanteVezza {
+  numero          String   @id // "0001-00000042"
+  emitidoEn       String   @map("emitido_en") // tal como lo manda VEZZA ("2026-12-03 10:00:00")
+  anulado         Boolean  @default(false)
+  anuladoEn       String?  @map("anulado_en")
+  motivoAnulacion String?  @map("motivo_anulacion")
+  actualizadoEn   String   @map("actualizado_en")
+  datos           Json // la foto del contenido: concepto, monto, período, medio, emisor…
+  copiadoEn       DateTime @default(now()) @map("copiado_en")
+
+  @@map("vezza_comprobantes")
+}
+
+/// Hasta dónde se copió de VEZZA (`comprobantes_cursor`): el cursor que se le manda en el próximo pedido.
+model SincronizacionVezza {
+  clave         String   @id
+  valor         String?
+  actualizadoEn DateTime @default(now()) @map("actualizado_en")
+
+  @@map("vezza_sincronizacion")
+}

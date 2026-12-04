@@ -21,6 +21,11 @@
     for (const b of document.querySelectorAll("button[disabled][data-enviando]")) b.disabled = false;
   });
 
+  // `[data-imprimir]` abre el diálogo de impresión (o "Guardar como PDF"): comprobantes de VEZZA.
+  document.addEventListener("click", (e) => {
+    if (e.target.closest("[data-imprimir]")) window.print();
+  });
+
   // `[data-cerrar]` cierra el <details> que lo contiene (confirmaciones en dos pasos, menú "Más").
   document.addEventListener("click", (e) => {
     const cerrar = e.target.closest("[data-cerrar]");

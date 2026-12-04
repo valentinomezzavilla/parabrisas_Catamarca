@@ -1,0 +1,43 @@
+<%#
+  Comprobante de pago de VEZZA, en A4. Es la copia de lo que VEZZA fijó al emitirlo: no se recalcula nada acá.
+  Colores fijos (papel blanco, tinta negra): no siguen el modo oscuro del panel.
+%>
+<%
+  const c = comprobante;
+  const fila = (etiqueta, valor) => valor
+    ? `<div style="display:grid;grid-template-columns:40mm 1fr;gap:4mm;padding:2mm 0"><span style="color:#555">${esc(etiqueta)}</span><strong>${esc(valor)}</strong></div>`
+    : '';
+%>
+<article class="hoja mx-auto" style="width:210mm;max-width:100%;min-height:297mm;box-sizing:border-box;background:#fff;color:#000;padding:16mm 15mm;font-family:Inter,system-ui,sans-serif;font-size:12pt;box-shadow:0 1px 8px rgba(0,0,0,.2)">
+  <header style="display:flex;justify-content:space-between;gap:8mm;flex-wrap:wrap;border-bottom:1px solid #999;padding-bottom:5mm">
+    <div>
+      <div style="font-size:20pt;font-weight:800"><%= c.emisor.nombre %></div>
+      <% if (c.emisor.cuit) { %><div style="color:#555">CUIT <%= c.emisor.cuit %></div><% } %>
+      <% if (c.emisor.contacto) { %><div style="color:#555"><%= c.emisor.contacto %></div><% } %>
+    </div>
+    <div style="text-align:right">
+      <div>Comprobante de pago</div>
+      <div style="font-size:14pt;font-weight:800">N° <%= c.numero %></div>
+      <div style="color:#555"><%= formato.dia(c.fecha) %></div>
+    </div>
+  </header>
+
+  <% if (c.anulado) { %>
+    <p style="margin:5mm 0 0;padding:3mm;border:2px solid #000;font-weight:800">
+      ANULADO<%= c.anuladoEn ? ' el ' + formato.dia(c.anuladoEn) : '' %><%= c.motivoAnulacion ? ' · ' + c.motivoAnulacion : '' %>
+    </p>
+  <% } %>
+
+  <section style="margin:5mm 0">
+    <%- fila('Cliente', c.cliente) %>
+    <%- fila('Concepto', c.concepto) %>
+    <%- fila('Período', c.periodo ? formato.dia(c.periodo.desde) + ' al ' + formato.dia(c.periodo.hasta) : '') %>
+    <%- fila('Medio de pago', c.medio) %>
+  </section>
+
+  <div style="display:flex;justify-content:space-between;align-items:baseline;border-top:1px solid #999;padding-top:4mm;font-size:14pt">
+    <span>Total pagado</span><strong style="font-size:18pt"><%= formato.monto(c.monto, c.moneda) %></strong>
+  </div>
+
+  <p style="margin-top:8mm;text-align:center;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:#555"><%= c.leyenda %></p>
+</article>

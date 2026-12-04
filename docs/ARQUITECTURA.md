@@ -37,6 +37,7 @@ src/
     turnos/              ← schemas.ts + servicio.service.ts + disponibilidad.ts (pura, con tests)
     clientes/            ← postventa: reglas.ts, cumpleanos.ts, beneficio.ts, historial.ts (puros, con tests), schemas.ts, cliente.service.ts
     ordenes/             ← órdenes de trabajo: estados.ts y notion.ts (puras, con tests), schemas.ts, orden.service.ts, sincronizar.ts
+    vezza/               ← copia de los comprobantes de pago de VEZZA: comprobantes.ts (reglas puras, con tests) y comprobantes.service.ts (sincronización)
 views/                   ← plantillas EJS: layouts/ (panel, publico, auth), parciales/ y una carpeta por sección
 public/                  ← logo, iconos, js/app.js y css/app.css (generado por Tailwind)
 scripts/build.mjs        ← compila el servidor a dist/server.js (esbuild)
@@ -180,6 +181,16 @@ Un turno de un servicio con `precio_base` pide una **seña del 50 %** (en pesos 
 - **Turnos cargados por el local.** Quien reserva con una sesión del panel iniciada (botón "Nuevo turno") no paga seña: el turno nace `PENDIENTE`.
 - **Configuración.** `MP_ACCESS_TOKEN`, `MP_WEBHOOK_SECRET` y `APP_URL` en `.env`. El cliente de Mercado Pago (`src/lib/mercadopago.ts`) usa `fetch`, sin SDK.
 
+## Acceder a VEZZA (cuenta y comprobantes de pago)
+
+Solo Admin, en `/vezza` (menú "Acceder a VEZZA"). VEZZA es quien hizo y mantiene el sistema; el negocio le paga un plan de mantenimiento y este módulo le muestra su cuenta. **El sistema no cobra nada**: el pago (Mercado Pago, transferencia o débito) se hace en el portal de VEZZA.
+
+- **Conexión.** `VEZZA_URL` y `VEZZA_TOKEN` en `.env` (las da VEZZA desde la ficha del cliente → Sistemas). El token nunca sale del servidor. Sin las dos, el módulo avisa que no está configurado y la copia de comprobantes no corre. Cliente en `src/lib/vezza.ts` (`pedirAVezza`, `obtenerCuenta`, `urlDelPortal`), con `fetch` y sin SDK.
+- **Cuenta.** `GET /api/sistema-cuenta`: plan, monto, próximo vencimiento, pendientes y últimos pagos. Es solo informativo: si VEZZA no responde, el resto del sistema sigue igual.
+- **Pagar en el portal.** El botón es un `POST /vezza/acceder`: el servidor le pide a VEZZA (`POST /api/sistema-acceso`) un link de un solo uso (vale 10 minutos) que deja al dueño adentro del portal sin escribir otra contraseña, y lo redirige con un 303. Solo se sigue un link del propio dominio de VEZZA; si VEZZA no lo da, va a `{VEZZA_URL}/clientes` (el login): un fallo nunca deja al dueño sin camino para pagar.
+- **Comprobantes.** VEZZA emite un comprobante (no válido como factura) por cada pago. Este sistema guarda una copia en `vezza_comprobantes` (por número, con la foto de su contenido en `datos`): los pide a `GET /api/sistema-comprobantes?desde={cursor}` al arrancar el servidor, cada 6 horas y cada vez que alguien abre `/vezza` (esperando como mucho 6 segundos; si tarda, se ven los guardados). El cursor vive en `vezza_sincronizacion`. Reglas (`comprobantes.ts`, puras y con tests): se guarda por número, repetir no duplica, **solo puede pasar a anulado** (un anulado nunca vuelve a vigente) y el contenido no cambia nunca. Cada página se guarda en una transacción junto con su cursor. La lista sale de esta base, así que se ve aunque VEZZA esté caído o rechace el token.
+- **Imprimir.** `GET /vezza/comprobantes/:numero` arma el comprobante en A4 (layout `impresion`, hoja siempre blanca); "Imprimir o guardar como PDF" usa el diálogo del navegador. Un número inexistente da 404.
+
 ## Editar y cancelar reservas
 
 - **Código de reserva.** Cada turno tiene `turnos.codigo` (6 caracteres del alfabeto `ABCDEFGHJKLMNPQRSTUVWXYZ23456789`, sin 0, O, 1 ni I; único). Se muestra en la página de confirmación ("Guardalo para buscar o cancelar tu reserva") y en la agenda del panel. A los turnos anteriores a esta función la migración les completó un código hexadecimal único.
@@ -226,6 +237,7 @@ El menú se define una sola vez en `src/web/navegacion.ts` y lo usan `views/parc
 | `/stock/nuevo`, `/stock/[id]`, `/stock/[id]/editar` | Alta, ficha (movimientos e historial) y edición de cristales. |
 | `/servicios`, `/servicios/nuevo`, `/servicios/[id]` | Servicios del turnero: tiempos, capacidad y franjas por día. Se pueden pausar o eliminar. |
 | `/administracion` | Solo Admin. Cards por módulo. |
+| `/vezza`, `/vezza/comprobantes/[número]` | Solo Admin. Cuenta con VEZZA, botón "Pagar en el portal" y comprobantes de pago (lista e impresión). |
 | `/administracion/stock` | Solo Admin. Campos de Stock: ver tipos, renombrar, ocultar, reordenar y crear campos propios. |
 | `/administracion/stock/listas` | Solo Admin. Listas de Stock: marcas, tipos, ubicaciones, marcas y modelos de vehículo. |
 | `/administracion/servicios`, `/administracion/servicios/campos/nuevo`, `/administracion/servicios/campos/[clave]` | Solo Admin. Campos de Servicios: los del sistema (fijos) y los propios (crear, editar, ordenar, archivar y eliminar). |

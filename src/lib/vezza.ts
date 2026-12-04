@@ -60,12 +60,20 @@ const opciones = (token: string, metodo: "GET" | "POST", ms: number): RequestIni
 
 const sinConexion = () => new ErrorVezza("SIN_CONEXION", "No pudimos conectarnos con VEZZA. Probá de nuevo en unos minutos.");
 
-/** El estado de la cuenta del negocio con VEZZA. Lanza `ErrorVezza` si no se puede leer. */
-export async function obtenerCuenta(pedir: Pedir = fetch): Promise<CuentaVezza> {
+/** ¿Están cargadas `VEZZA_URL` y `VEZZA_TOKEN`? Sin las dos, el módulo no se conecta (y la copia de comprobantes no corre). */
+export function configurado(): boolean {
+  return Boolean(process.env.VEZZA_URL?.trim() && process.env.VEZZA_TOKEN?.trim());
+}
+
+/**
+ * GET a VEZZA con el token del sistema; devuelve `data`. Un token rechazado (401) es `TOKEN_INVALIDO`; cualquier otra falla
+ * (red, error de VEZZA, respuesta rota) es `SIN_CONEXION`. El token nunca sale del servidor.
+ */
+export async function pedirAVezza<T>(ruta: string, pedir: Pedir = fetch): Promise<T> {
   const { url, token } = configuracion();
   let res: Response;
   try {
-    res = await pedir(`${url}/api/sistema-cuenta`, opciones(token, "GET", TIEMPO_MAXIMO_MS));
+    res = await pedir(`${url}${ruta}`, opciones(token, "GET", TIEMPO_MAXIMO_MS));
   } catch (e) {
     console.warn("[vezza] no respondió:", e instanceof Error ? e.message : e);
     throw sinConexion();
@@ -73,12 +81,17 @@ export async function obtenerCuenta(pedir: Pedir = fetch): Promise<CuentaVezza> 
   if (res.status === 401) {
     throw new ErrorVezza("TOKEN_INVALIDO", "VEZZA no reconoce este sistema. Avisale a VEZZA para que revise la conexión.");
   }
-  const cuerpo = res.ok ? ((await res.json().catch(() => null)) as { data?: CuentaVezza } | null) : null;
+  const cuerpo = res.ok ? ((await res.json().catch(() => null)) as { data?: T } | null) : null;
   if (!cuerpo?.data) {
     console.warn("[vezza] respondió con un error:", res.status);
     throw sinConexion();
   }
   return cuerpo.data;
+}
+
+/** El estado de la cuenta del negocio con VEZZA. Lanza `ErrorVezza` si no se puede leer. */
+export function obtenerCuenta(pedir: Pedir = fetch): Promise<CuentaVezza> {
+  return pedirAVezza<CuentaVezza>("/api/sistema-cuenta", pedir);
 }
 
 /**

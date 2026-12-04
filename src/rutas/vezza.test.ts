@@ -1,6 +1,6 @@
 import type { AddressInfo } from "node:net";
 import type { Server } from "node:http";
-import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { firmarToken, NOMBRE_COOKIE, obtenerSecreto } from "@/lib/token";
 
 /** "Acceder a VEZZA": la página se arma con la cuenta que da VEZZA y el botón lleva al portal. No toca la base ni la red. */
@@ -18,16 +18,40 @@ const CUENTA = {
   pendientes: [{ concepto: "Cambio de diseño", monto: "40000.00", moneda: "ARS", vencimiento: "2026-12-20" }],
   portal_url: "https://vezza.test/clientes",
 };
-const mocks = vi.hoisted(() => ({ cuenta: vi.fn(), portal: vi.fn() }));
+const LISTA = {
+  comprobantes: [
+    { numero: "0001-00000002", fecha: "2026-12-03", concepto: "Mantenimiento · diciembre 2026", monto: "25000.00", moneda: "ARS", anulado: false, motivoAnulacion: null },
+    { numero: "0001-00000001", fecha: "2026-11-03", concepto: "Mantenimiento · noviembre 2026", monto: "25000.00", moneda: "ARS", anulado: true, motivoAnulacion: "Se borró el pago" },
+  ],
+  copiadoEn: new Date("2026-12-03T13:00:00Z"),
+  desactualizado: false,
+};
+const DETALLE = {
+  ...LISTA.comprobantes[0],
+  anuladoEn: null,
+  cliente: "Parabrisas Catamarca",
+  medio: "Transferencia",
+  periodo: { desde: "2026-12-15", hasta: "2027-01-14" },
+  emisor: { nombre: "VEZZA", cuit: null, contacto: "info@vezza.test" },
+  leyenda: "Comprobante no válido como factura",
+};
+const mocks = vi.hoisted(() => ({ cuenta: vi.fn(), portal: vi.fn(), lista: vi.fn(), detalle: vi.fn() }));
 
 vi.mock("@/modules/usuarios/usuario.service", async (original) => ({
   ...(await original<object>()),
   obtenerUsuarioActivo: async (id: string) => (id === "admin" ? ADMIN : null),
 }));
 vi.mock("@/lib/vezza", async (original) => ({ ...(await original<object>()), obtenerCuenta: mocks.cuenta, urlDelPortal: mocks.portal }));
+vi.mock("@/modules/vezza/comprobantes.service", () => ({ listarComprobantes: mocks.lista, obtenerComprobante: mocks.detalle }));
 
 let servidor: Server;
 let base: string;
+
+beforeEach(() => {
+  mocks.lista.mockResolvedValue(LISTA);
+  mocks.detalle.mockResolvedValue(DETALLE);
+  vi.spyOn(console, "error").mockImplementation(() => {});
+});
 
 beforeAll(async () => {
   const { crearApp } = await import("@/app");
@@ -73,6 +97,82 @@ describe("GET /vezza", () => {
     const res = await pedir("/vezza");
     expect(res.status).toBe(502);
     expect(await res.text()).toContain("No pudimos conectarnos con VEZZA");
+  });
+
+  it("lista los comprobantes guardados, con el anulado marcado y un link para imprimir cada uno", async () => {
+    mocks.cuenta.mockResolvedValue(CUENTA);
+    const html = await (await pedir("/vezza")).text();
+    expect(html).toContain("Comprobantes de pago");
+    expect(html).toContain("N° 0001-00000002");
+    expect(html).toContain("Mantenimiento · diciembre 2026");
+    expect(html).toContain("Anulado");
+    expect(html).toContain('href="/vezza/comprobantes/0001-00000002"');
+    expect(html).toContain('href="/vezza/comprobantes/0001-00000001"');
+  });
+
+  it("si la cuenta falla, los comprobantes guardados se ven igual", async () => {
+    const { ErrorVezza } = await import("@/lib/vezza");
+    mocks.cuenta.mockRejectedValue(new ErrorVezza("TOKEN_INVALIDO", "VEZZA no reconoce este sistema."));
+    const res = await pedir("/vezza");
+    const html = await res.text();
+    expect(res.status).toBe(502);
+    expect(html).toContain("VEZZA no reconoce este sistema");
+    expect(html).toContain("N° 0001-00000002");
+  });
+
+  it("avisa cuando los comprobantes no están al día, y cuando todavía no hay", async () => {
+    mocks.cuenta.mockResolvedValue(CUENTA);
+    mocks.lista.mockResolvedValue({ ...LISTA, desactualizado: true });
+    expect(await (await pedir("/vezza")).text()).toContain("No pudimos traer los nuevos de VEZZA");
+    mocks.lista.mockResolvedValue({ comprobantes: [], copiadoEn: null, desactualizado: false });
+    expect(await (await pedir("/vezza")).text()).toContain("Todavía no hay comprobantes");
+  });
+
+  it("si no se puede leer la base de comprobantes, la cuenta se sigue viendo", async () => {
+    mocks.cuenta.mockResolvedValue(CUENTA);
+    mocks.lista.mockRejectedValue(new Error("tabla inexistente"));
+    const res = await pedir("/vezza");
+    const html = await res.text();
+    expect(res.status).toBe(200);
+    expect(html).toContain("Mantenimiento");
+    expect(html).toContain("No pudimos leer los comprobantes guardados");
+  });
+});
+
+describe("GET /vezza/comprobantes/:numero", () => {
+  it("arma el comprobante para imprimir, sin menú", async () => {
+    const res = await pedir("/vezza/comprobantes/0001-00000002");
+    const html = await res.text();
+    expect(res.status).toBe(200);
+    expect(mocks.detalle).toHaveBeenCalledWith("0001-00000002");
+    expect(html).toContain("N° 0001-00000002");
+    expect(html).toContain("Mantenimiento · diciembre 2026");
+    expect(html).toContain("15/12/2026 al 14/01/2027");
+    expect(html).toContain("Comprobante no válido como factura");
+    expect(html).toContain("data-imprimir");
+    expect(html).not.toContain("ANULADO");
+  });
+
+  it("uno anulado sale con la marca ANULADO y su motivo", async () => {
+    mocks.detalle.mockResolvedValue({ ...DETALLE, anulado: true, anuladoEn: "2026-12-04 09:00:00", motivoAnulacion: "Se borró el pago" });
+    const html = await (await pedir("/vezza/comprobantes/0001-00000002")).text();
+    expect(html).toContain("ANULADO");
+    expect(html).toContain("04/12/2026");
+    expect(html).toContain("Se borró el pago");
+  });
+
+  it("un número que no existe da 404", async () => {
+    mocks.detalle.mockResolvedValue(null);
+    const res = await pedir("/vezza/comprobantes/0001-00000999");
+    expect(res.status).toBe(404);
+  });
+
+  it("escapa lo que viene de VEZZA", async () => {
+    mocks.detalle.mockResolvedValue({ ...DETALLE, concepto: "<script>alert(1)</script>", cliente: "<img src=x onerror=alert(1)>" });
+    const html = await (await pedir("/vezza/comprobantes/0001-00000002")).text();
+    expect(html).not.toContain("<script>alert(1)</script>");
+    expect(html).not.toContain("<img src=x");
+    expect(html).toContain("&lt;script&gt;");
   });
 });
 
