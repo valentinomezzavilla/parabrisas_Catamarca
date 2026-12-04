@@ -1,5 +1,26 @@
 <%- encabezado({ seccion: 'Panel', titulo: 'Resumen del local', descripcion: mayuscula(formatearFecha(fecha)) }) %>
 
+<% if (locals.alertaVezza) {
+     const a = alertaVezza, vencido = a.dias < 0, tono = vencido ? 'peligro' : 'alerta';
+     const detalle = [a.plan, formatoVezza.monto(a.monto, a.moneda), a.vencimiento ? (vencido ? 'venció el ' : 'vence el ') + formatoVezza.dia(a.vencimiento) : ''].filter(Boolean).join(' · '); %>
+  <%# Aviso para quien puede entrar a "Acceder a VEZZA": el pago se hace en el portal de VEZZA; el sistema no cobra nada. %>
+  <section id="alerta-vezza" role="<%= vencido ? 'alert' : 'status' %>" class="flex flex-wrap items-center gap-x-4 gap-y-3 rounded-xl border px-4 py-3 text-sm shadow-tarjeta <%= ui.aviso[tono] %>">
+    <%- icono(vencido ? 'XCircle' : 'AlertTriangle', `size-5 shrink-0 ${vencido ? 'text-peligro' : 'text-alerta'}`) %>
+    <div class="min-w-0 flex-1">
+      <p class="font-semibold"><%= a.titulo %></p>
+      <p class="text-xs opacity-90"><%= detalle %></p>
+    </div>
+    <div class="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+      <% if (a.puedePagar) { %>
+        <form method="post" action="/vezza/acceder" target="_blank" rel="noopener" class="w-full sm:w-auto">
+          <button type="submit" class="<%= ui.boton.primario %> w-full sm:w-auto">Pagar en el portal de VEZZA <%- icono('ExternalLink', 'size-4') %></button>
+        </form>
+      <% } %>
+      <a href="/vezza" class="<%= ui.boton.secundario %> w-full sm:w-auto">Ver mi cuenta</a>
+    </div>
+  </section>
+<% } %>
+
 <% if (aDevolver.length > 0) { %>
   <section class="space-y-3">
     <h2 class="font-display text-lg font-bold">Pagos para devolver</h2>
