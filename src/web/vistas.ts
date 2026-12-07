@@ -1,5 +1,6 @@
 import type { Application, Response } from "express";
 import { medidas, NOMBRE_LADO, pesos } from "@/lib/formato";
+import { diasVezza, diaVezza, montoVezza } from "@/lib/vezza";
 import {
   DIAS_CORTOS,
   DIAS_LARGOS,
@@ -79,6 +80,8 @@ export const ayudas = {
   nombreDeRol,
   urlBase,
   jsonLdNegocio,
+  /** Monto, día y días del aviso de vencimiento del pago a VEZZA (inicio y ventana de pago vencido del panel). */
+  formatoVezza: { monto: montoVezza, dia: diaVezza, dias: diasVezza },
 };
 
 export function renderizar(app: Application, vista: string, datos: object): Promise<string> {

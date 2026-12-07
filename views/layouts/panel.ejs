@@ -2,6 +2,8 @@
 <html lang="es-AR">
 <head><%- include('../parciales/head') %></head>
 <body class="min-h-dvh antialiased">
+  <%# Pago a VEZZA vencido: la ventana para abonarlo aparece en todas las pantallas del panel (solo Admin). %>
+  <% if (locals.alertaVezza && alertaVezza.dias < 0) { %><%- include('../parciales/vezza-vencido') %><% } %>
   <div class="min-h-dvh md:flex">
     <%- include('../parciales/barra-lateral') %>
     <div class="flex min-w-0 flex-1 flex-col">

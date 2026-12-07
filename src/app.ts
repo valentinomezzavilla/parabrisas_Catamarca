@@ -15,7 +15,7 @@ import { rutasServicios } from "@/rutas/servicios";
 import { rutasStock } from "@/rutas/stock";
 import { rutasTurnos } from "@/rutas/turnos";
 import { rutasUsuarios } from "@/rutas/usuarios";
-import { rutasVezza } from "@/rutas/vezza";
+import { alertaVezzaDelPanel, rutasVezza } from "@/rutas/vezza";
 import { leerAviso } from "@/web/avisos";
 import { crearUrlRecurso } from "@/web/recursos";
 import { encabezadosSeguros, mismoOrigen } from "@/web/seguridad";
@@ -55,6 +55,8 @@ export function crearApp() {
   // Todo lo que no es público exige sesión. Va antes de las rutas: una ruta nueva queda protegida por defecto.
   app.use((req, res, next) => (esRutaPublica(req.path) ? next() : verificarSesion(req, res, next)));
   app.use(["/servicios", "/usuarios", "/administracion", "/vezza"], requerirRol("ADMIN"));
+  // Pago a VEZZA: aviso en el inicio y, si ya venció, ventana para abonarlo en todas las pantallas del panel (solo Admin).
+  app.use(alertaVezzaDelPanel);
 
   app.use(rutasAuth);
   app.use(rutasSeo);

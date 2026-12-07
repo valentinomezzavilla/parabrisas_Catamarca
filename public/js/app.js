@@ -190,6 +190,21 @@
     if (campo) campo.type = casilla.checked ? "text" : "password";
   });
 
+  // Ventanas que se abren solas al cargar la página (pago a VEZZA vencido): `<dialog open data-modal-al-cargar>`. Sin JavaScript
+  // se ven igual, abiertas y centradas; acá pasan a modales: oscurecen la página, toman el foco y Escape las cierra.
+  for (const d of document.querySelectorAll("dialog[data-modal-al-cargar]")) {
+    if (typeof d.showModal !== "function") continue;
+    d.close();
+    d.showModal();
+  }
+
+  // Un formulario con `data-cierra-dialogo` (pagar en el portal, que se abre en otra pestaña) cierra su ventana al enviarse:
+  // al volver a esta pestaña, la pantalla queda libre.
+  document.addEventListener("submit", (e) => {
+    const form = e.target.closest?.("form[data-cierra-dialogo]");
+    if (form) setTimeout(() => form.closest("dialog")?.close(), 0);
+  });
+
   // Controles que solo tienen sentido con JavaScript: arrancan con `hidden` y acá se muestran.
   for (const el of document.querySelectorAll("[data-requiere-js]")) el.hidden = false;
 

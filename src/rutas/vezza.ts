@@ -1,5 +1,6 @@
-import { Router } from "express";
+import { Router, type NextFunction, type Request, type Response } from "express";
 import { diasVezza, diaLargoVezza, diaVezza, ErrorVezza, montoVezza, obtenerCuenta, urlDelPortal } from "@/lib/vezza";
+import { alertaDePagoVezza } from "@/modules/vezza/alerta.service";
 import { listarComprobantes, obtenerComprobante } from "@/modules/vezza/comprobantes.service";
 import { avisar } from "@/web/avisos";
 import { mostrar } from "@/web/vistas";
@@ -9,6 +10,19 @@ export const rutasVezza = Router();
 
 const TITULO = "Acceder a VEZZA";
 const formato = { monto: montoVezza, dia: diaVezza, diaLargo: diaLargoVezza, dias: diasVezza };
+
+/**
+ * Middleware de todo el panel: deja en `res.locals.alertaVezza` el aviso de vencimiento del pago a VEZZA. El inicio lo muestra
+ * cuando vence en 3 días o menos y, si ya venció, el layout del panel abre en cada pantalla la ventana para abonar el saldo vencido.
+ * Solo para el Admin, que es quien puede pagar (por el Empleado ni se consulta a VEZZA); solo al abrir una pantalla (GET), así un
+ * formulario que vuelve con errores no queda tapado; y no dentro de "Acceder a VEZZA", donde ya están la cuenta y el botón de pagar.
+ * No frena el panel: la alerta espera a VEZZA como mucho 2,5 s y, si VEZZA falla, la pantalla se abre sin aviso.
+ */
+export async function alertaVezzaDelPanel(req: Request, res: Response, next: NextFunction): Promise<void> {
+  const enVezza = req.path === "/vezza" || req.path.startsWith("/vezza/");
+  if (req.method === "GET" && res.locals.usuario?.rol === "ADMIN" && !enVezza) res.locals.alertaVezza = await alertaDePagoVezza();
+  next();
+}
 
 /** La lista de comprobantes sale de la base: si falla, la cuenta se sigue viendo (el módulo es solo informativo). */
 async function comprobantesONulo() {

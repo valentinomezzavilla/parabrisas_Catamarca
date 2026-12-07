@@ -1,0 +1,51 @@
+<%#
+  Pago a VEZZA vencido: ventana para abonar el saldo vencido, en todas las pantallas del panel (solo Admin; la carga
+  `alertaVezzaDelPanel`). Es el mismo aviso del inicio: plan, monto, vencimiento y el botón "Pagar en el portal de VEZZA".
+  Sin JavaScript se ve abierta y centrada; app.js la pasa a modal (`data-modal-al-cargar`): oscurece la página, toma el foco y
+  Escape la cierra. "Ahora no" la cierra solo en esta pantalla: vuelve en la próxima hasta que VEZZA registre el pago.
+%>
+<%
+  const a = alertaVezza;
+  const vencio = [a.vencimiento ? formatoVezza.dia(a.vencimiento) : '', formatoVezza.dias(a.dias)].filter(Boolean).join(' · ');
+%>
+<dialog open data-modal-al-cargar id="vezza-vencido" role="alertdialog" aria-labelledby="vezza-vencido-titulo" aria-describedby="vezza-vencido-texto"
+        class="fixed inset-0 z-60 m-auto h-fit max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-md animate-entrar overflow-y-auto rounded-tarjeta border border-peligro/40 bg-superficie p-0 text-texto shadow-elevada backdrop:bg-[rgb(14_15_18/0.72)]">
+  <span aria-hidden="true" class="block h-1.5 bg-peligro"></span>
+  <div class="space-y-5 p-5 sm:p-6">
+    <div class="flex items-start gap-3">
+      <%- chipIcono('XCircle', 'peligro') %>
+      <div class="min-w-0">
+        <p class="text-xs font-bold tracking-[0.18em] text-peligro uppercase">Saldo vencido</p>
+        <h2 id="vezza-vencido-titulo" class="font-display text-xl leading-tight font-extrabold"><%= a.titulo %></h2>
+      </div>
+    </div>
+
+    <p id="vezza-vencido-texto" class="text-sm text-texto-suave">
+      Aboná el saldo vencido en el portal de VEZZA para mantener el sistema al día. Si ya lo pagaste, este aviso se va solo apenas VEZZA registre el pago.
+    </p>
+
+    <dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 rounded-xl border px-4 py-3 text-sm <%= ui.aviso.peligro %>">
+      <dt class="text-texto-suave">Plan</dt>
+      <dd class="min-w-0 font-semibold break-words"><%= a.plan %></dd>
+      <dt class="text-texto-suave">Monto</dt>
+      <dd class="font-semibold tabular-nums"><%= formatoVezza.monto(a.monto, a.moneda) %></dd>
+      <% if (vencio) { %>
+        <dt class="text-texto-suave">Vencimiento</dt>
+        <dd class="font-semibold"><%= vencio %></dd>
+      <% } %>
+    </dl>
+
+    <%# Pagar va primero: recibe el foco al abrirse. Debajo, ver la cuenta y cerrar (lado a lado desde `sm`). %>
+    <div class="grid gap-2 sm:grid-cols-2">
+      <% if (a.puedePagar) { %>
+        <form method="post" action="/vezza/acceder" target="_blank" rel="noopener" data-cierra-dialogo class="sm:col-span-2">
+          <button type="submit" class="<%= ui.boton.primario %> w-full">Pagar en el portal de VEZZA <%- icono('ExternalLink', 'size-4') %></button>
+        </form>
+      <% } %>
+      <a href="/vezza" class="<%= ui.boton.secundario %>">Ver mi cuenta</a>
+      <form method="dialog">
+        <button type="submit" class="<%= ui.boton.fantasma %> w-full">Ahora no</button>
+      </form>
+    </div>
+  </div>
+</dialog>
